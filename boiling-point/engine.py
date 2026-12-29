@@ -202,10 +202,10 @@ def unit(a): return a/np.maximum(np.linalg.norm(a, axis=-1, keepdims=True), 1e-9
 # ------------------------------------------------------------ easing tracks
 def track(keys, t):
     """keys: [(time, dict, ease)] -> interpolated dict. ease: s smooth, i accelerate, o decelerate, l linear"""
-    if t <= keys[0][0]: return dict(keys[0][1])
+    if t <= keys[0][0]: return {n: np.array(v, float) for n, v in keys[0][1].items()}
     for (a, A, _), (b, B, e) in zip(keys, keys[1:]):
         if t < b:
             k = (t-a)/(b-a)
             k = {'s': smooth(k), 'i': k**2.5, 'o': 1-(1-k)**2.5, 'l': k}[e]
             return {n: (np.array(A[n], float)*(1-k)+np.array(B[n], float)*k) for n in A}
-    return dict(keys[-1][1])
+    return {n: np.array(v, float) for n, v in keys[-1][1].items()}
