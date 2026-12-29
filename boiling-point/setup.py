@@ -11,7 +11,7 @@ def render_settings(w, h, spp):
     S.render.engine = 'CYCLES'; c = S.cycles; c.device = 'CPU'; c.samples = spp; c.use_adaptive_sampling = False; c.use_denoising = False
     c.max_bounces = 0; c.transparent_max_bounces = 8; c.filter_width = 1.3; c.pixel_filter_type = 'GAUSSIAN'
     r = S.render; r.resolution_x = w; r.resolution_y = h; r.use_persistent_data = True; r.use_motion_blur = False; S.view_settings.view_transform = 'Standard'
-    vl = S.view_layers[0]; vl.use_pass_z = True; vl.use_pass_normal = True
+    vl = S.view_layers[0]; vl.use_pass_z = True; vl.use_pass_normal = True; vl.use_pass_object_index = True
     r.image_settings.media_type = 'MULTI_LAYER_IMAGE'; r.image_settings.file_format = 'OPEN_EXR_MULTILAYER'; r.image_settings.color_depth = '16'; r.image_settings.exr_codec = 'ZIP'
 def camera():
     d = bpy.data.cameras.new('cam'); d.clip_end = 900; d.clip_start = .05; c = Dyn('cam', d); S.camera = c.o; return c

@@ -20,7 +20,7 @@ def cel_group():
     global _cel
     if _cel: return _cel
     g = bpy.data.node_groups.new('Cel', 'ShaderNodeTree'); N, L = g.nodes, g.links; I = g.interface
-    for n, t, d in (('Color','NodeSocketColor',(1,1,1,1)),('Shade','NodeSocketColor',(.46,.42,.68,1)),('Emit','NodeSocketFloat',0),('Metal','NodeSocketFloat',0),('Fog','NodeSocketFloat',1)):
+    for n, t, d in (('Color','NodeSocketColor',(1,1,1,1)),('Shade','NodeSocketColor',(.46,.42,.68,1)),('Emit','NodeSocketFloat',0),('Metal','NodeSocketFloat',0),('Fog','NodeSocketFloat',1),('Bias','NodeSocketFloat',0)):
         k = I.new_socket(n, in_out='INPUT', socket_type=t); k.default_value = d
     I.new_socket('Shader', in_out='OUTPUT', socket_type='NodeSocketShader')
     gi, go = N.new('NodeGroupInput'), N.new('NodeGroupOutput'); geo = N.new('ShaderNodeNewGeometry')
@@ -44,7 +44,7 @@ def cel_group():
             elif isinstance(q, tuple): n.inputs[i].default_value = (*q, 1)
             else: L.new(q, n.inputs[i])
         return n.outputs[2]
-    nr = geo.outputs['Normal']; ndl = vm('DOT_PRODUCT', nr, SUN); lit = mt('GREATER_THAN', ndl, .02)
+    nr = geo.outputs['Normal']; ndl = vm('DOT_PRODUCT', nr, SUN); lit = mt('GREATER_THAN', mt('ADD', ndl, gi.outputs['Bias']), .02)
     col = gi.outputs['Color']; c = mix(lit, mix(1., col, gi.outputs['Shade'], 'MULTIPLY'), col)
     ndv = vm('DOT_PRODUCT', nr, geo.outputs['Incoming'])
     hv = N.new('ShaderNodeVectorMath'); hv.operation = 'NORMALIZE'; L.new(vm('ADD', geo.outputs['Incoming'], SUN), hv.inputs[0])
@@ -70,10 +70,11 @@ class Cel:
     def __init__(s, m):
         nt = m.node_tree; nt.nodes.remove(nt.nodes['Principled BSDF']); s.n = nt.nodes.new('ShaderNodeGroup'); s.n.node_tree = cel_group()
         nt.links.new(s.n.outputs[0], nt.nodes['Material Output'].inputs['Surface'])
-def mat(name, color=(.8,.8,.8), rough=.5, metal=0, emit=0, ecol=None, attr=False, fog=True, coat=0, shade=None):
+def mat(name, color=(.8,.8,.8), rough=.5, metal=0, emit=0, ecol=None, attr=False, fog=True, coat=0, shade=None, bias=0):
     m = bpy.data.materials.new(name); m.use_nodes = True; n = Cel(m).n; n.name = 'cel'
     n.inputs['Color'].default_value = (*(ecol or color), 1); n.inputs['Emit'].default_value = emit; n.inputs['Metal'].default_value = metal
     n.inputs['Fog'].default_value = float(fog)
+    n.inputs['Bias'].default_value = bias
     if shade: n.inputs['Shade'].default_value = (*shade, 1)
     if attr:
         a = m.node_tree.nodes.new('ShaderNodeAttribute'); a.attribute_name = 'col'; m.node_tree.links.new(a.outputs['Color'], n.inputs['Color'])
